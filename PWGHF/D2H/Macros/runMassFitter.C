@@ -190,6 +190,10 @@ void runMassFitter(const std::string& configFileName)
   const auto nSigmaForSideband = readJsonField<double>(config, "NSigmaForSideband", 3.);
   const auto nSigmaForSignal = readJsonField<double>(config, "NSigmaForSignal", 3.);
 
+  const auto boundMean = readJsonField<bool>(config, "BoundMean", false);
+  const auto meanBoundMin = readJsonField<double>(config, "MeanBoundMin", 0.);
+  const auto meanBoundMax = readJsonField<double>(config, "MeanBoundMax", 5.);
+
   readJsonVector(dscbAlphaLInitial, config, "DscbAlphaLInitial");
   readJsonVector(dscbAlphaLLower, config, "DscbAlphaLLower");
   readJsonVector(dscbAlphaLUpper, config, "DscbAlphaLUpper");
@@ -547,6 +551,10 @@ void runMassFitter(const std::string& configFileName)
     setFixedValue(fixDscbTailParams, dscbAlphaRInitial, nullptr, &HFInvMassFitter::setFixDscbAlphaR, "DSCB ALPHA RIGHT");
     setFixedValue(fixDscbTailParams, dscbNLInitial, nullptr, &HFInvMassFitter::setFixDscbNL, "DSCB N LEFT");
     setFixedValue(fixDscbTailParams, dscbNRInitial, nullptr, &HFInvMassFitter::setFixDscbNR, "DSCB N RIGHT");
+
+    if (boundMean) {
+      massFitter->setBoundGaussianMean(massPDG, meanBoundMin, meanBoundMax);
+    }
 
     if (!isMc && enableRefl) {
       reflOverSgn = hMassSgn[iSliceVar]->Integral(hMassSgn[iSliceVar]->FindBin(massMin[iSliceVar] * 1.0001), hMassSgn[iSliceVar]->FindBin(massMax[iSliceVar] * 0.999));
