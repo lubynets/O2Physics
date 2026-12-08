@@ -277,9 +277,9 @@ void HFInvMassFitter::doFit()
     double estimatedSignal{};
     checkForSignal(estimatedSignal);              // SIG's absolute integral in "bkg" range
     calculateBackground(mBkgYield, mBkgYieldErr); // BG's absolute integral in "bkg" range
-    estimatedSignal = std::fabs(estimatedSignal);
+    estimatedSignal = std::fabs(estimatedSignal); // FIXME ad. hoc. solution. Should be done in a smart way
 
-    const ParameterRanges rooNSgnParamRanges{0.1 * estimatedSignal, 1000 * estimatedSignal, estimatedSignal};                                                     // NOLINT(modernize-use-designated-initializers): c++17 compatibility
+    const ParameterRanges rooNSgnParamRanges{0. * estimatedSignal, 1000 * estimatedSignal, estimatedSignal};                                                      // NOLINT(modernize-use-designated-initializers): c++17 compatibility
     mRooNSgn = new RooRealVar("mRooNSig", "number of signal", randomizeInitialParameter(rooNSgnParamRanges), rooNSgnParamRanges.lower, rooNSgnParamRanges.upper); // estimated signal yield
     if (mFixedRawYield > 0) {
       mRooNSgn->setVal(mFixedRawYield); // fixed signal yield
