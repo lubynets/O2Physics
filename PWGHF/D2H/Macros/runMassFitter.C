@@ -23,6 +23,7 @@
 
 #include "HFInvMassFitter.h"
 
+#include <TAxis.h>
 #include <TCanvas.h>
 #include <TDatabasePDG.h>
 #include <TFile.h>
@@ -504,16 +505,23 @@ void runMassFitter(const std::string& configFileName)
       hMassSgn[iSliceVar]->Rebin(nRebin[iSliceVar]);
     }
 
-    const auto hMassLo = hMass[iSliceVar]->GetXaxis()->GetXmin();
-    if (massMin[iSliceVar] < hMassLo) {
-      printf("Warning! massMin[%d] is less than hMass[%d] left edge (%f vs %f) and will be assigned the value of the latter\n", iSliceVar, iSliceVar, massMin[iSliceVar], hMassLo);
-      massMin[iSliceVar] = hMassLo;
-    }
-    const auto hMassUp = hMass[iSliceVar]->GetXaxis()->GetXmax();
-    if (massMax[iSliceVar] > hMassUp) {
-      printf("Warning! massMax[%d] is greater than hMass[%d] right edge (%f vs %f) and will be assigned the value of the latter\n", iSliceVar, iSliceVar, massMax[iSliceVar], hMassUp);
-      massMax[iSliceVar] = hMassUp;
-    }
+    const auto* massAxis = hMass[iSliceVar]->GetXaxis();
+    std::vector<double> massBinEdges(massAxis->GetNbins() + 1);
+    massAxis->GetLowEdge(massBinEdges.data());
+    massBinEdges.back() = massAxis->GetXmax();
+
+    auto alignToBinEdge = [&massBinEdges](double& value) {
+      value = *std::min_element(
+        massBinEdges.begin(), massBinEdges.end(),
+        [value](double a, double b) {
+          return std::fabs(a - value) < std::fabs(b - value);
+        });
+    };
+
+    alignToBinEdge(massMin[iSliceVar]);
+    alignToBinEdge(massMax[iSliceVar]);
+
+    printf("Info: massMin[%d] and massMax[%d] are re-assigned with the values of closest bin edges of the rebinned mass histogram: %f and %f\n", iSliceVar, iSliceVar, massMin[iSliceVar], massMax[iSliceVar]);
 
     double reflOverSgn = 0;
 
